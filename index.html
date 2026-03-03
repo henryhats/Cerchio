@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Circonferenza Goniometrica</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+
+  :root {
+    --bg:      #0d0d14;
+    --surface: #13131f;
+    --border:  #2a2838;
+    --cos:     #4a9eff;
+    --sin:     #ff7c3d;
+    --angle:   #a78bfa;
+    --text:    #e8e4d9;
+    --muted:   #6b6880;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    overflow: hidden;
+  }
+
+  /* 9:16 container, centred */
+  #app {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(100vw, calc(100vh * 9/16));
+    height: min(100vh, calc(100vw * 16/9));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    width: 100%;
+    padding: 3.5% 5% 1.5%;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1rem, 4.5vw, 1.55rem);
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+  header p {
+    font-size: clamp(0.55rem, 2vw, 0.7rem);
+    color: var(--muted);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* ── Canvas ── */
+  #canvasWrap {
+    width: 92%;
+    flex-shrink: 0;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+    background: #10101a;
+    border: 1px solid var(--border);
+  }
+
+  /* ── Value cards ── */
+  .cards {
+    width: 92%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2%;
+    margin-top: 2.5%;
+    flex-shrink: 0;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5% 6%;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 3px;
+  }
+  .card.angle::after { background: var(--angle); }
+  .card.cos::after   { background: var(--cos); }
+  .card.sin::after   { background: var(--sin); }
+
+  .card-label {
+    font-size: clamp(0.45rem, 1.8vw, 0.6rem);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .card-value {
+    font-size: clamp(0.9rem, 3.8vw, 1.3rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .card.angle .card-value { color: var(--angle); }
+  .card.cos   .card-value { color: var(--cos); }
+  .card.sin   .card-value { color: var(--sin); }
+
+  .bar-track {
+    margin-top: 6px;
+    height: 3px;
+    background: #1e1e2e;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 2px; }
+  .card.cos .bar-fill { background: var(--cos); }
+  .card.sin .bar-fill { background: var(--sin); }
+
+  /* ── Controls ── */
+  .controls {
+    width: 92%;
+    display: flex;
+    gap: 2%;
+    margin-top: 2.5%;
+    flex-shrink: 0;
+  }
+  button {
+    flex: 1;
+    padding: 3.5% 0;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #1a1a28;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(0.6rem, 2.2vw, 0.75rem);
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:active { background: #252538; }
+  button.active  { border-color: var(--angle); color: var(--angle); }
+
+  /* ── Speed row ── */
+  .speed-row {
+    width: 92%;
+    display: flex;
+    align-items: center;
+    gap: 3%;
+    margin-top: 2%;
+    flex-shrink: 0;
+  }
+  .speed-row span {
+    font-size: clamp(0.5rem, 1.8vw, 0.65rem);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+  input[type=range] {
+    flex: 1;
+    accent-color: var(--angle);
+    cursor: pointer;
+    height: 18px;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    width: 92%;
+    display: flex;
+    justify-content: center;
+    gap: 6%;
+    margin-top: 2%;
+    flex-shrink: 0;
+  }
+  .leg { display: flex; align-items: center; gap: 6px; }
+  .leg-bar { width: 14px; height: 3px; border-radius: 2px; }
+  .leg span { font-size: clamp(0.5rem, 1.8vw, 0.62rem); color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <h1>Circonferenza Goniometrica</h1>
+    <p>Seno &amp; Coseno — 360°</p>
+  </header>
+
+  <div id="canvasWrap">
+    <canvas id="c"></canvas>
+  </div>
+
+  <div class="cards">
+    <div class="card angle">
+      <div class="card-label">Angolo α</div>
+      <div class="card-value" id="vAngle">0°</div>
+    </div>
+    <div class="card cos">
+      <div class="card-label">cos α</div>
+      <div class="card-value" id="vCos">1.000</div>
+      <div class="bar-track"><div class="bar-fill" id="bCos" style="width:100%"></div></div>
+    </div>
+    <div class="card sin">
+      <div class="card-label">sin α</div>
+      <div class="card-value" id="vSin">0.000</div>
+      <div class="bar-track"><div class="bar-fill" id="bSin" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btnPlay" class="active" onclick="togglePlay()">⏸ Pausa</button>
+    <button onclick="resetAnim()">↺ Reset</button>
+  </div>
+
+  <div class="speed-row">
+    <span>Velocità</span>
+    <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1">
+  </div>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-bar" style="background:#4a9eff"></div><span>Coseno — asse X</span></div>
+    <div class="leg"><div class="leg-bar" style="background:#ff7c3d"></div><span>Seno — asse Y</span></div>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+
+// Make canvas square, sized to wrapper
+function resize() {
+  const w = document.getElementById('canvasWrap').clientWidth;
+  canvas.width  = w;
+  canvas.height = w;
+}
+resize();
+window.addEventListener('resize', () => { resize(); draw(); });
+
+let angle   = 0;
+let playing = true;
+let lastTs  = null;
+let laps    = 0;        // count completed full rotations
+
+function togglePlay() {
+  playing = !playing;
+  const btn = document.getElementById('btnPlay');
+  btn.textContent = playing ? '⏸ Pausa' : '▶ Avvia';
+  btn.classList.toggle('active', playing);
+  if (playing) { lastTs = null; requestAnimationFrame(loop); }
+}
+
+function resetAnim() {
+  angle = 0; laps = 0;
+  if (!playing) draw();
+}
+
+// ── Drawing ──────────────────────────────────────────────
+function draw() {
+  const S  = canvas.width;
+  const CX = S / 2, CY = S / 2;
+  const R  = S * 0.36;
+
+  ctx.clearRect(0, 0, S, S);
+
+  // Grid
+  ctx.strokeStyle = '#1e1e2e';
+  ctx.lineWidth = 0.5;
+  const step = R / 2;
+  for (let x = CX % step; x < S; x += step) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S); ctx.stroke();
+  }
+  for (let y = CY % step; y < S; y += step) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S,y); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = '#3a3855'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(S*0.04, CY); ctx.lineTo(S*0.96, CY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(CX, S*0.96); ctx.lineTo(CX, S*0.04); ctx.stroke();
+
+  // Arrow heads
+  ctx.fillStyle = '#3a3855';
+  const ah = (pts) => { ctx.beginPath(); pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.fill(); };
+  ah([[S*0.96,CY],[S*0.94,CY-4],[S*0.94,CY+4]]);
+  ah([[CX,S*0.04],[CX-4,S*0.06],[CX+4,S*0.06]]);
+
+  // Axis labels
+  ctx.fillStyle = '#5a5878';
+  const fs = S * 0.028;
+  ctx.font = `${fs}px JetBrains Mono`;
+  ctx.textAlign = 'left';  ctx.fillText('x', S*0.965, CY - fs*0.4);
+  ctx.textAlign = 'center'; ctx.fillText('y', CX, S*0.025);
+
+  // Tick labels
+  ctx.fillStyle = '#44425a';
+  ctx.font = `${S*0.022}px JetBrains Mono`;
+  [[-1,'−1'],[-.5,'−½'],[.5,'½'],[1,'1']].forEach(([v,lbl])=>{
+    const sx = CX + v*R, sy = CY - v*R;
+    ctx.textAlign = 'center'; ctx.fillText(lbl, sx, CY + S*0.04);
+    ctx.textAlign = 'right';  ctx.fillText(lbl, CX - S*0.015, sy + S*0.01);
+  });
+  ctx.textAlign = 'right';
+  ctx.fillText('0', CX - S*0.015, CY + S*0.035);
+
+  // Unit circle
+  ctx.beginPath();
+  ctx.arc(CX, CY, R, 0, Math.PI*2);
+  ctx.strokeStyle = '#2e2c45'; ctx.lineWidth = 1.5;
+  ctx.setLineDash([S*0.013, S*0.011]);
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Trig
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+  const px = CX + cosA * R;
+  const py = CY - sinA * R;
+  const projXx = CX + cosA * R, projXy = CY;
+  const projYx = CX,            projYy = CY - sinA * R;
+
+  // Shaded triangle
+  ctx.beginPath();
+  ctx.moveTo(CX, CY); ctx.lineTo(px, py); ctx.lineTo(projXx, projXy);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(167,139,250,0.06)'; ctx.fill();
+
+  // Cosine leg (blue, horizontal)
+  ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(projXx, projXy);
+  ctx.strokeStyle = '#4a9eff'; ctx.lineWidth = S*0.006; ctx.stroke();
+
+  // Sine leg (orange, vertical)
+  ctx.beginPath(); ctx.moveTo(projXx, projXy); ctx.lineTo(px, py);
+  ctx.strokeStyle = '#ff7c3d'; ctx.lineWidth = S*0.006; ctx.stroke();
+
+  // Radius
+  ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(px, py);
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = S*0.004; ctx.stroke();
+
+  // Dashed projections
+  ctx.setLineDash([S*0.009, S*0.009]); ctx.lineWidth = S*0.002;
+  ctx.strokeStyle = 'rgba(255,124,61,0.3)';
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, CY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(74,158,255,0.3)';
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(CX, py); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Angle arc
+  const deg = ((angle % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+  ctx.beginPath();
+  ctx.arc(CX, CY, R*0.2, 0, -deg, deg > 0);
+  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = S*0.004; ctx.stroke();
+
+  // Angle label inside arc
+  const midA = deg / 2;
+  const la = deg < 0.15 ? 0 : deg;
+  ctx.fillStyle = '#a78bfa';
+  ctx.font = `bold ${S*0.028}px JetBrains Mono`;
+  ctx.textAlign = 'center';
+  ctx.fillText(Math.round(deg * 180/Math.PI) + '°',
+    CX + R*0.32*Math.cos(la/2),
+    CY - R*0.32*Math.sin(la/2) + S*0.01);
+
+  // Foot dots
+  ctx.fillStyle = '#4a9eff';
+  ctx.beginPath(); ctx.arc(projXx, projXy, S*0.012, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ff7c3d';
+  ctx.beginPath(); ctx.arc(projYx, projYy, S*0.012, 0, Math.PI*2); ctx.fill();
+
+  // Point
+  ctx.beginPath(); ctx.arc(px, py, S*0.018, 0, Math.PI*2);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = S*0.005; ctx.stroke();
+
+  // Point label
+  const lox = cosA >= 0 ? S*0.04 : -S*0.19;
+  const loy = sinA >= 0 ? -S*0.03 : S*0.045;
+  ctx.fillStyle = '#d4d0e8';
+  ctx.font = `${S*0.026}px JetBrains Mono`;
+  ctx.textAlign = 'left';
+  ctx.fillText(`(${cosA.toFixed(2)}, ${sinA.toFixed(2)})`, px+lox, py+loy);
+
+  // Update DOM
+  const displayDeg = Math.round(deg * 180/Math.PI);
+  document.getElementById('vAngle').textContent = displayDeg + '°';
+  document.getElementById('vCos').textContent   = cosA.toFixed(3);
+  document.getElementById('vSin').textContent   = sinA.toFixed(3);
+  document.getElementById('bCos').style.width   = ((cosA+1)/2*100).toFixed(1)+'%';
+  document.getElementById('bSin').style.width   = ((sinA+1)/2*100).toFixed(1)+'%';
+}
+
+function loop(ts) {
+  if (!playing) return;
+  if (lastTs === null) lastTs = ts;
+  const dt = Math.min((ts - lastTs)/1000, 0.05);
+  lastTs = ts;
+
+  const spd = parseFloat(document.getElementById('speed').value);
+  angle += dt * spd * (Math.PI/3);
+
+  // Keep angle in [0, 2π) and track laps — loop continuously
+  if (angle >= Math.PI * 2) {
+    angle -= Math.PI * 2;
+    laps++;
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
